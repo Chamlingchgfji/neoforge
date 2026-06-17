@@ -1,9 +1,14 @@
-/* Contact page client-side submission */
+/*
+  Contact page client-side submission (NO backend).
+  Stores messages in localStorage for demo purposes.
+*/
 
 (function () {
   const form = document.getElementById('contactForm');
   const note = document.getElementById('contactNote');
   if (!form) return;
+
+  const LS_CONTACT = 'neonforge.contact.v1'; // array of {name,email,message,createdAt}
 
   function setNote(msg, isError) {
     if (!note) return;
@@ -11,15 +16,17 @@
     note.style.color = isError ? 'rgba(255,79,216,.95)' : 'var(--muted)';
   }
 
-  async function postContact(payload) {
-    const res = await fetch('/contact', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json().catch(() => ({ ok: false, message: 'Request failed.' }));
-    if (!res.ok) throw new Error(data?.message || 'Request failed.');
-    return data;
+  function loadMessages() {
+    try {
+      const raw = localStorage.getItem(LS_CONTACT);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveMessages(messages) {
+    localStorage.setItem(LS_CONTACT, JSON.stringify(messages));
   }
 
   form.addEventListener('submit', async (e) => {
@@ -35,16 +42,17 @@
 
     try {
       setNote('Sending message…');
-      const data = await postContact({ name, email, message });
-      if (data?.ok) {
-        setNote('Message sent successfully. We’ll get back to you soon.');
-        form.reset();
-      } else {
-        setNote(data?.message || 'Could not send message.', true);
-      }
+
+      const messages = loadMessages();
+      messages.push({ name, email, message, createdAt: Date.now() });
+      saveMessages(messages);
+
+      setNote('Message sent successfully. We’ll get back to you soon.');
+      form.reset();
     } catch (err) {
-      setNote(err.message || 'Could not send message.', true);
+      setNote(err?.message || 'Could not send message.', true);
     }
   });
 })();
+
 
